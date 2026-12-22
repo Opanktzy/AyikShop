@@ -48,6 +48,16 @@ if sample_test.exists():
     sample_test.unlink()
 
 
+# A BuildContext passed into the async expense dialog must be guarded with
+# that context's own mounted state, not the enclosing widget's mounted flag.
+reports_screen = ROOT / "lib/features/reports/reports_screen.dart"
+reports_text = reports_screen.read_text(encoding="utf-8")
+old_context_guard = "if (mounted) ScaffoldMessenger.of(context).showSnackBar("
+new_context_guard = "if (context.mounted) ScaffoldMessenger.of(context).showSnackBar("
+if old_context_guard in reports_text:
+    reports_text = reports_text.replace(old_context_guard, new_context_guard, 1)
+    reports_screen.write_text(reports_text, encoding="utf-8")
+
 # The project uses compact guard clauses; disable this style-only lint rather
 # than letting informational diagnostics block the Android release build.
 analysis_options = ROOT / "analysis_options.yaml"
