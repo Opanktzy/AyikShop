@@ -6,8 +6,7 @@ on:
     branches: [main]
     paths:
       - "ayik_shop_app_v0.1.0_source.zip"
-      - ".github/workflows/android-apk.yml"
-      - "scripts/prepare_ci_source.py"
+      - "ayik_shop_v0.2.0_overlay.zip"
 
 permissions:
   contents: read
@@ -48,6 +47,26 @@ jobs:
         working-directory: build-source/ayik_shop_app
         run: flutter create --platforms=android --org id.ayikshop --project-name ayik_shop .
 
+
+      - name: Apply Ayik Shop 0.2.0 feature overlay
+        run: |
+          test -f ayik_shop_v0.2.0_overlay.zip
+          unzip -t ayik_shop_v0.2.0_overlay.zip
+          unzip -oq ayik_shop_v0.2.0_overlay.zip -d build-source/ayik_shop_app
+          python3 - <<'PY'
+          from pathlib import Path
+
+          manifest = Path("build-source/ayik_shop_app/android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text(encoding="utf-8")
+          permission = '    <uses-permission android:name="android.permission.CAMERA" />'
+          if "android.permission.CAMERA" not in source:
+              marker = "    <application"
+              if marker not in source:
+                  raise SystemExit("Android manifest <application> tag was not found")
+              source = source.replace(marker, permission + "\\n" + marker, 1)
+              manifest.write_text(source, encoding="utf-8")
+          PY
+
       - name: Patch source compatibility
         run: python3 scripts/prepare_ci_source.py
 
@@ -82,7 +101,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ayik-shop-android-apk
+          name: ayik-shop-android-v0.2.0-apk
           path: build-source/ayik_shop_app/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
