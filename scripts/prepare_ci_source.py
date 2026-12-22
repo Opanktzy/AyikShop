@@ -1,0 +1,50 @@
+from pathlib import Path
+
+ROOT = Path("build-source/ayik_shop_app")
+
+
+def replace_exact(relative: str, old: str, new: str) -> None:
+    path = ROOT / relative
+    source = path.read_text(encoding="utf-8")
+    if old not in source:
+        raise SystemExit(f"Expected patch anchor not found: {relative}: {old!r}")
+    path.write_text(source.replace(old, new, 1), encoding="utf-8")
+
+
+# cryptography's Argon2id constructor is not const.
+replace_exact(
+    "lib/core/security/pin_hasher.dart",
+    "final Argon2id _algorithm = const Argon2id(",
+    "final Argon2id _algorithm = Argon2id(",
+)
+
+# Remove analyzer findings from unused declarations/imports.
+replace_exact(
+    "lib/app/ayik_shop_app.dart",
+    "    final titles = ['Beranda', 'Kasir', 'Produk', 'Shift', 'Lainnya'];\n",
+    "",
+)
+replace_exact(
+    "lib/features/more/more_screen.dart",
+    "import '../auth/auth_service.dart';\n",
+    "",
+)
+
+# Use the current Flutter FormField API.
+for relative in (
+    "lib/features/auth/auth_screens.dart",
+    "lib/features/products/products_screen.dart",
+):
+    path = ROOT / relative
+    source = path.read_text(encoding="utf-8")
+    source = source.replace("DropdownButtonFormField<String>(\n              value:", "DropdownButtonFormField<String>(\n              initialValue:")
+    source = source.replace("DropdownButtonFormField<String>(\n                        value:", "DropdownButtonFormField<String>(\n                        initialValue:")
+    path.write_text(source, encoding="utf-8")
+
+# flutter create generates a sample test referencing MyApp; this project has
+# its own root widget and dedicated unit tests, so discard that unrelated sample.
+sample_test = ROOT / "test/widget_test.dart"
+if sample_test.exists():
+    sample_test.unlink()
+
+print("CI source compatibility patches applied.")
