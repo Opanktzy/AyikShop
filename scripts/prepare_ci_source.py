@@ -53,7 +53,14 @@ if sample_test.exists():
 analysis_options = ROOT / "analysis_options.yaml"
 analysis_text = analysis_options.read_text(encoding="utf-8")
 if "curly_braces_in_flow_control_structures:" not in analysis_text:
-    analysis_text += "\nlinter:\n  rules:\n    curly_braces_in_flow_control_structures: false\n"
+    if "\nlinter:\n  rules:\n" in analysis_text:
+        analysis_text = analysis_text.replace(
+            "\nlinter:\n  rules:\n",
+            "\nlinter:\n  rules:\n    curly_braces_in_flow_control_structures: false\n",
+            1,
+        )
+    else:
+        analysis_text += "\nlinter:\n  rules:\n    curly_braces_in_flow_control_structures: false\n"
     analysis_options.write_text(analysis_text, encoding="utf-8")
 
 print("CI source compatibility patches applied.")
