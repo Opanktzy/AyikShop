@@ -63,7 +63,7 @@ jobs:
               marker = "    <application"
               if marker not in source:
                   raise SystemExit("Android manifest <application> tag was not found")
-              source = source.replace(marker, permission + "\\n" + marker, 1)
+              source = source.replace(marker, permission + "\n" + marker, 1)
               manifest.write_text(source, encoding="utf-8")
           PY
 
