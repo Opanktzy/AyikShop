@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - "ayik_shop_app_v0.1.0_source.zip"
+      - ".github/workflows/android-apk.yml"
+      - "scripts/prepare_ci_source.py"
 
 permissions:
   contents: read
