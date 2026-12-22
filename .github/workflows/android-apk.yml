@@ -1,0 +1,80 @@
+name: Build Ayik Shop Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "ayik_shop_app_v0.1.0_source.zip"
+      - ".github/workflows/android-apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.0"
+          channel: stable
+          cache: true
+
+      - name: Check source archive
+        run: |
+          test -f ayik_shop_app_v0.1.0_source.zip
+          unzip -t ayik_shop_app_v0.1.0_source.zip
+
+      - name: Extract source
+        run: |
+          mkdir -p build-source
+          unzip -q ayik_shop_app_v0.1.0_source.zip -d build-source
+          test -f build-source/ayik_shop_app/pubspec.yaml
+
+      - name: Generate Android platform
+        working-directory: build-source/ayik_shop_app
+        run: flutter create --platforms=android --org id.ayikshop --project-name ayik_shop .
+
+      - name: Resolve dependencies
+        working-directory: build-source/ayik_shop_app
+        run: flutter pub get
+
+      - name: Format Dart files
+        working-directory: build-source/ayik_shop_app
+        run: dart format lib test
+
+      - name: Analyze Dart source
+        working-directory: build-source/ayik_shop_app
+        run: flutter analyze
+
+      - name: Run Flutter tests
+        working-directory: build-source/ayik_shop_app
+        run: flutter test
+
+      - name: Validate SQLite schema
+        working-directory: build-source/ayik_shop_app
+        run: python3 scripts/validate_schema.py
+
+      - name: Build release APK
+        working-directory: build-source/ayik_shop_app
+        run: flutter build apk --release
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ayik-shop-android-apk
+          path: build-source/ayik_shop_app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
