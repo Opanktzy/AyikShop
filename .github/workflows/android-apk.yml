@@ -46,9 +46,16 @@ jobs:
         working-directory: build-source/ayik_shop_app
         run: flutter create --platforms=android --org id.ayikshop --project-name ayik_shop .
 
+      - name: Patch source compatibility
+        run: python3 scripts/prepare_ci_source.py
+
       - name: Resolve dependencies
         working-directory: build-source/ayik_shop_app
         run: flutter pub get
+
+      - name: Apply Dart fixes
+        working-directory: build-source/ayik_shop_app
+        run: dart fix --apply
 
       - name: Format Dart files
         working-directory: build-source/ayik_shop_app
