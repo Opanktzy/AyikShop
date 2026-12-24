@@ -69,6 +69,15 @@ if "curly_braces_in_flow_control_structures:" not in analysis_text:
         analysis_text += "\nlinter:\n  rules:\n    curly_braces_in_flow_control_structures: false\n"
     analysis_options.write_text(analysis_text, encoding="utf-8")
 
+# Repair a missing closing parenthesis in the v0.5.0 active-shift card.
+replace_once(
+    "lib/features/shifts/shifts_screen.dart",
+    "label: const Text('Kas keluar')),\n",
+    "label: const Text('Kas keluar'))),\n",
+    "label: const Text('Kas keluar'))),\n",
+    "Active shift cash-out button widget closure",
+)
+
 products_relative = "lib/features/products/products_screen.dart"
 
 replace_once(
