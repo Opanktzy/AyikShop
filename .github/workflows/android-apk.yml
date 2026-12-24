@@ -164,6 +164,10 @@ jobs:
         working-directory: build-source/ayik_shop_app
         run: python3 scripts/validate_android_oauth_manifest.py
 
+      - name: Validate shift accounting and P&L contracts
+        working-directory: build-source/ayik_shop_app
+        run: python3 scripts/validate_shift_contracts.py
+
       - name: Build release APK
         working-directory: build-source/ayik_shop_app
         run: flutter build apk --release
