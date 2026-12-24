@@ -85,26 +85,6 @@ jobs:
           test -f ayik_shop_v0.3.0_overlay.zip
           unzip -t ayik_shop_v0.3.0_overlay.zip
           unzip -oq ayik_shop_v0.3.0_overlay.zip -d build-source/ayik_shop_app
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-
-          manifest = Path("build-source/ayik_shop_app/android/app/src/main/AndroidManifest.xml")
-          source = manifest.read_text(encoding="utf-8")
-          marker = "    <application"
-          if marker not in source:
-              raise SystemExit("Android manifest <application> tag was not found")
-          for permission_name in ("android.permission.INTERNET", "android.permission.CAMERA"):
-              permission = f'    <uses-permission android:name="{permission_name}" />'
-              if permission_name not in source:
-                  source = source.replace(marker, permission + "\n" + marker, 1)
-          manifest.write_text(source, encoding="utf-8")
-
-          gradle = Path("build-source/ayik_shop_app/android/app/build.gradle.kts")
-          gradle_text = gradle.read_text(encoding="utf-8")
-          gradle_text = re.sub(r"minSdk = flutter\.minSdkVersion", "minSdk = 24", gradle_text)
-          gradle.write_text(gradle_text, encoding="utf-8")
-          PY
 
       - name: Patch source compatibility
         run: python3 scripts/prepare_ci_source.py
