@@ -9,6 +9,7 @@ on:
       - "ayik_shop_v0.2.0_overlay.zip"
       - "ayik_shop_v0.3.0_overlay.zip"
       - "ayik_shop_v0.4.0_overlay.zip"
+      - "ayik_shop_v0.5.0_overlay.zip"
       - ".github/workflows/android-apk.yml"
       - "scripts/prepare_ci_source.py"
 
@@ -81,6 +82,31 @@ jobs:
           gradle.write_text(gradle_text, encoding="utf-8")
           PY
 
+      - name: Configure Supabase Google OAuth deep link
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          manifest = Path("build-source/ayik_shop_app/android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text(encoding="utf-8")
+          if 'android:scheme="id.ayikshop"' not in source:
+              pattern = r'(<activity\\b[^>]*android:name="\\.MainActivity"[^>]*>)([\\s\\S]*?)(</activity>)'
+              match = re.search(pattern, source)
+              if not match:
+                  raise SystemExit("Could not find Flutter .MainActivity to configure Google OAuth callback")
+              intent_filter = """
+                  <intent-filter>
+                      <action android:name="android.intent.action.VIEW" />
+                      <category android:name="android.intent.category.DEFAULT" />
+                      <category android:name="android.intent.category.BROWSABLE" />
+                      <data android:scheme="id.ayikshop" android:host="login-callback" />
+                  </intent-filter>
+              """
+              source = source[:match.start(3)] + intent_filter + source[match.start(3):]
+              manifest.write_text(source, encoding="utf-8")
+          PY
+
       - name: Apply Ayik Shop 0.3.0 owner-online overlay
         run: |
           test -f ayik_shop_v0.3.0_overlay.zip
@@ -92,6 +118,12 @@ jobs:
           test -f ayik_shop_v0.4.0_overlay.zip
           unzip -t ayik_shop_v0.4.0_overlay.zip
           unzip -oq ayik_shop_v0.4.0_overlay.zip -d build-source/ayik_shop_app
+
+      - name: Apply Ayik Shop 0.5.0 Gmail and shift overlay
+        run: |
+          test -f ayik_shop_v0.5.0_overlay.zip
+          unzip -t ayik_shop_v0.5.0_overlay.zip
+          unzip -oq ayik_shop_v0.5.0_overlay.zip -d build-source/ayik_shop_app
 
       - name: Patch source compatibility
         run: python3 scripts/prepare_ci_source.py
@@ -124,6 +156,10 @@ jobs:
         working-directory: build-source/ayik_shop_app
         run: python3 scripts/validate_cloud_sql.py
 
+      - name: Validate Android Google OAuth callback
+        working-directory: build-source/ayik_shop_app
+        run: python3 scripts/validate_android_oauth_manifest.py
+
       - name: Build release APK
         working-directory: build-source/ayik_shop_app
         run: flutter build apk --release
@@ -131,7 +167,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ayik-shop-android-v0.4.0-apk
+          name: ayik-shop-android-v0.5.0-apk
           path: build-source/ayik_shop_app/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
