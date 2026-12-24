@@ -1,46 +1,51 @@
 # Ayik Shop
 
-Offline-first Flutter POS and inventory foundation for Android. Current development target: **0.4.0**.
+Offline-first Flutter POS, katalog, inventaris dan pembukuan untuk Android. Versi pengembangan terbaru: **0.5.0**.
 
-## Build Ayik Shop 0.4.0 APK
+## Build APK Android v0.5.0
 
-The GitHub Actions workflow builds an Android release APK when a versioned overlay archive is uploaded to the repository root.
+Workflow GitHub Actions membangun APK release ketika overlay versi baru diunggah ke root repository.
 
-1. Keep `ayik_shop_app_v0.1.0_source.zip` at the repository root.
-2. Keep `ayik_shop_v0.2.0_overlay.zip` at the repository root.
-3. Keep `ayik_shop_v0.3.0_overlay.zip` at the repository root.
-4. Upload `ayik_shop_v0.4.0_overlay.zip` to the repository root using **Add file → Upload files**.
-5. Commit the upload to `main`.
-6. Open the Actions tab and open the newest **Build Ayik Shop Android APK** run.
-7. After a successful run, download artifact `ayik-shop-android-v0.4.0-apk`.
-8. Extract the artifact ZIP to obtain `app-release.apk`.
+1. Simpan `ayik_shop_app_v0.1.0_source.zip` di root repository.
+2. Simpan `ayik_shop_v0.2.0_overlay.zip`, `ayik_shop_v0.3.0_overlay.zip`, dan `ayik_shop_v0.4.0_overlay.zip` di root repository.
+3. Upload `ayik_shop_v0.5.0_overlay.zip` ke root repository menggunakan **Add file → Upload files**.
+4. Commit ke branch `main`.
+5. Buka tab **Actions** dan pilih build terbaru **Build Ayik Shop Android APK**.
+6. Setelah status Success, download artifact `ayik-shop-android-v0.5.0-apk`.
+7. Ekstrak ZIP artifact untuk mendapatkan `app-release.apk`.
 
-The workflow checks all versioned archives, generates Android platform files, applies the 0.2.0, 0.3.0 and 0.4.0 overlays, adds camera and internet permissions, resolves Flutter dependencies, applies Dart fixes, formats code, runs `flutter analyze`, runs Flutter tests, validates SQLite and Supabase role/RLS contracts, builds a release APK, and uploads the artifact. A failed check prevents the artifact from being published.
+Workflow memeriksa setiap arsip, membuat platform Android, menerapkan overlay v0.2 sampai v0.5, mengonfigurasi permission kamera/internet dan callback Google OAuth, menyelesaikan dependency, menjalankan Dart formatter/analyzer, Flutter tests, validasi SQLite, validasi RLS/Realtime Supabase, validasi kontrak shift/P&L, lalu membangun APK release.
 
-## v0.4.0 highlights
+## Pembaruan v0.5.0
 
-- Redesigned cashier screen with a light emerald canvas, searchable catalogue, category filter, scan shortcut, and a responsive cart panel.
-- Product owner tools: add, edit and archive products with a required reason. Archiving is soft delete; history is preserved. Products with remaining stock cannot be archived until stock is reconciled.
-- Role-aware local data access: cashiers do not query/display HPP or owner financial summaries.
-- Supabase email accounts for multiple owners and invited cashiers, one-use email-bound invite codes, row-level security, and realtime catalogue/sales/expense/member monitoring.
-- Cashier cloud accounts can read the catalogue only. They cannot read financial data or administer members.
-- The primary POS device keeps SQLite as its operational source of truth; other owner devices monitor cloud snapshots in Realtime.
+- Perbaikan tampilan dashboard ketika hasil laba atau nilai laporan negatif.
+- Katalog menggunakan permukaan terang dan kontras stabil; filter stok tidak lagi menyembunyikan produk ketika tidak ada barang menipis.
+- Setiap Owner dan Karyawan menggunakan Gmail/Google masing-masing. Role diperoleh melalui undangan Owner dan ditegakkan oleh Supabase RLS.
+- Android Google OAuth callback dikonfigurasi untuk `id.ayikshop://login-callback/`.
+- Satu laci kas fisik hanya boleh memiliki satu shift aktif untuk mencegah kas dari beberapa kasir tercampur.
+- Owner melihat shift aktif seluruh kasir dan riwayat tersimpan yang dikelompokkan per tanggal. Kasir hanya melihat shift miliknya.
+- Snapshot shift menyimpan waktu buka/tutup, durasi, penjualan, HPP, jumlah transaksi, kas ekspektasi, uang fisik, dan selisih.
+- Checkout yang berhasil langsung masuk ke laporan laba/rugi. Tutup shift hanya merekonsiliasi kas dan tidak menambahkan omzet kedua kali.
+- Owner memantau katalog, penjualan, biaya, anggota, dan shift melalui Supabase Realtime.
 
-## Supabase setup
+## Konfigurasi Supabase dan Google
 
-See `docs/CLOUD_SETUP_0.4.0.md` in the overlay archive. Run these scripts in Supabase SQL Editor in order:
+Lihat `docs/CLOUD_SETUP_0.5.0.md`. Jalankan SQL Editor secara berurutan:
 
 1. `supabase/ayik_shop_cloud.sql`
 2. `supabase/ayik_shop_cloud_v0.4.0.sql`
+3. `supabase/ayik_shop_cloud_v0.5.0.sql`
 
-Then enter the Project URL and publishable/anon key in the app. Never place a `service_role` or secret key in the Android client.
+Aktifkan Google provider di Supabase Authentication, buat OAuth client sesuai petunjuk Supabase, dan tambahkan redirect `id.ayikshop://login-callback/`. Masukkan Project URL dan publishable/anon key di aplikasi. Jangan pernah memasukkan `service_role` atau secret key ke APK.
 
-## Important operational limitation
+## Model operasi online dan batasan
 
-Version 0.4.0 remains **single-primary-device POS with multi-owner cloud monitoring**. The primary device handles checkout and stock changes. Owner accounts on other devices can monitor synchronized catalogue, completed sales, expenses and members in Realtime. Remote cloud employees can read catalogue only; staff checkout on the primary POS uses a local PIN-based CASHIER profile.
+v0.5.0 tetap **single-primary-device POS dengan multi-owner cloud monitoring**. SQLite perangkat POS utama adalah sumber kebenaran checkout dan stok. Pertahankan sesi Google Owner pada perangkat POS utama agar profil kasir lokal/PIN dapat melakukan transaksi dan snapshot toko dikirim ke cloud.
 
-The app does not yet pull remote edits into every device's SQLite catalogue, resolve concurrent offline stock changes, or provide safe multi-device checkout. Do not use multiple phones for simultaneous sales until a server-authoritative transaction and conflict-safe sync protocol is implemented and tested.
+Owner lain login memakai Gmail mereka sendiri dan memantau data secara Realtime. Gmail Karyawan adalah identitas terpisah dengan role `CASHIER`, akses cloud dibatasi untuk membaca katalog. Karyawan menjalankan checkout melalui profil lokal/PIN di perangkat POS utama. Pengaitan otomatis Gmail Karyawan dengan profil PIN lokal belum tersedia; nama kasir pada riwayat shift berasal dari profil lokal.
 
-Returns, receivables, supplier purchasing, OCR, complete multi-unit/wholesale workflows, stock opname, shrinkage/prive, PPOB, consignment, thermal printing and encrypted backup/restore are not fully implemented. Do not use unfinished modules for real store operations.
+Jangan lakukan checkout dari beberapa HP sekaligus. Sinkronisasi stok dua arah, konflik transaksi offline multi-device, dan server-authoritative checkout belum tersedia.
 
-A green CI run confirms included static checks, unit tests, SQLite validation and APK compilation. It does not prove Supabase production setup, physical-device UI, camera compatibility, accounting acceptance, or every Android phone has passed acceptance tests.
+Retur/void end-to-end, kasbon/cicilan, pembelian supplier, OCR nota, seluruh multi-satuan/grosir, stock opname, shrinkage/prive, PPOB, konsinyasi, printer thermal, serta encrypted backup/restore belum sepenuhnya aktif. Jangan gunakan modul yang belum selesai untuk transaksi nyata.
+
+Build Success memvalidasi pemeriksaan statis, unit tests yang tersedia, SQLite/SQL contracts, dan kompilasi APK. Ini belum menggantikan uji OAuth dengan project Supabase milik toko, uji kamera/perangkat fisik, dan penerimaan akuntansi operasional.
