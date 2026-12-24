@@ -1,35 +1,38 @@
 # Ayik Shop
 
-Offline-first Flutter POS foundation for Android.
+Offline-first Flutter POS foundation for Android. Latest development target: **0.3.0**.
 
-## Build APK v0.2.0
+## Build Ayik Shop 0.3.0 APK
 
-The GitHub Actions workflow builds the Android APK when the versioned source archive or feature overlay is uploaded to the `main` branch.
+The GitHub Actions workflow builds an Android release APK when a versioned overlay archive is uploaded to the repository root.
 
 1. Keep `ayik_shop_app_v0.1.0_source.zip` at the repository root.
-2. Download `ayik_shop_v0.2.0_overlay.zip` from the project handoff and upload it to the repository root using that exact filename.
-3. Commit the file to `main`.
-4. Open **Actions** and select the newest **Build Ayik Shop Android APK** run.
-5. After a successful run, download the artifact `ayik-shop-android-v0.2.0-apk`.
-6. Extract the artifact ZIP to obtain `app-release.apk`.
+2. Keep `ayik_shop_v0.2.0_overlay.zip` at the repository root.
+3. Upload `ayik_shop_v0.3.0_overlay.zip` to the repository root using **Add file → Upload files**.
+4. Commit the upload to `main`.
+5. Open the Actions tab and open the newest **Build Ayik Shop Android APK** run.
+6. After a successful run, download artifact `ayik-shop-android-v0.3.0-apk`.
+7. Extract the artifact ZIP to obtain `app-release.apk`.
 
-The workflow generates the Android platform, applies camera permission and the v0.2.0 overlay, resolves dependencies, runs Dart formatting, static analysis, Flutter tests, validates the SQLite schema, builds the release APK, and uploads the artifact. A failed check prevents the artifact from being published.
+The workflow generates Android platform files, applies the 0.2.0 and 0.3.0 overlays, adds camera and internet permissions, resolves dependencies, runs Dart formatting, static analysis, Flutter unit tests, SQLite schema validation, then builds and uploads the APK.
 
-## v0.2.0 additions
+## v0.3.0 highlights
 
-- QR/barcode camera scan and exact lookup against the existing product-unit barcode.
-- Scan-to-cart for products that already exist in the catalogue.
-- Unknown scan code prefilled in the owner product form.
-- Redesigned light dashboard with emerald/teal palette, quick actions, stock indicators and role-limited financial details.
-- Daily/monthly/yearly profit-and-loss with date navigation.
-- Operating expense entry saved atomically with payment, balanced journal entry and audit event.
+- Fixed/rebuilt owner dashboard with a visible loading/error fallback and inventory overview.
+- Searchable product catalogue with category chips, barcode/SKU search and low-stock filter.
+- Dashboard low-stock panel links directly to the filtered catalogue.
+- Supabase email authentication, owner workspace, one-use invitation codes, RLS, Realtime catalogue/sales/expense monitor.
+- Cloud catalogue search and low-stock view.
+- Tests for catalogue filtering and low-stock sorting.
 
-See `docs/FEATURE_STATUS_0.2.0.md` inside the overlay archive for implemented and unfinished features.
+## Supabase setup
 
-## Important
+See `docs/CLOUD_SETUP_0.3.0.md` in the overlay archive. Run `supabase/ayik_shop_cloud.sql` in Supabase SQL Editor, then enter the Project URL and publishable/anon key in the app. Never place a service_role or secret key in the Android client.
 
-This remains a developer preview, not a fully completed retail POS. Debt collection, supplier purchases, multi-unit/wholesale pricing, return/void processing, shrinkage/prive, stock opname, PPOB, consignment, OCR invoices, printing, full cash-flow reports and encrypted/cloud backup are not all implemented. Do not use unfinished modules for real store operations.
+## Important operational limitation
 
-A green CI run confirms compilation and the included automated checks, not physical-device acceptance, camera behavior on every phone, accounting acceptance, peripheral compatibility or production readiness.
+Version 0.3.0 is **single-primary-device POS with multi-owner cloud monitoring**. The device used for sales pushes local product, completed-sale and expense snapshots to cloud. Other owner accounts can monitor the shared cloud catalogue, sales and expenses in Realtime.
 
-The first Android build uses Flutter's default release signing configuration. It is suitable for installation/testing, not yet a Play Store production release. Back up local app data before uninstalling or replacing builds.
+It does not yet pull remote edits into each device's SQLite catalogue and does not merge concurrent offline stock changes. Use one designated device for operational POS transactions; use other owner devices for monitoring only. Returns, receivables, purchases, PPOB, consignment, OCR, printers, and encrypted backup are not fully implemented. Do not use unfinished modules for real store operations.
+
+A green CI run confirms included static checks, unit tests, SQLite validation and APK compilation. It does not prove all accounting workflows, Supabase configuration, scanner hardware, or every Android device have passed physical acceptance tests.
