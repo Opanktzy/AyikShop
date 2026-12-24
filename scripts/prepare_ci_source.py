@@ -78,6 +78,15 @@ replace_once(
     "Active shift cash-out button widget closure",
 )
 
+# Shift screen reads the local database for cloud snapshot publication.
+replace_once(
+    "lib/features/shifts/shifts_screen.dart",
+    "import '../../app/providers.dart';\n",
+    "import '../../app/providers.dart';\nimport '../../core/database/app_database.dart';\n",
+    "import '../../core/database/app_database.dart';",
+    "Shift screen database provider import",
+)
+
 products_relative = "lib/features/products/products_screen.dart"
 
 replace_once(
