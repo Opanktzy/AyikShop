@@ -8,6 +8,7 @@ on:
       - "ayik_shop_app_v0.1.0_source.zip"
       - "ayik_shop_v0.2.0_overlay.zip"
       - "ayik_shop_v0.3.0_overlay.zip"
+      - "ayik_shop_v0.4.0_overlay.zip"
       - ".github/workflows/android-apk.yml"
       - "scripts/prepare_ci_source.py"
 
@@ -86,6 +87,12 @@ jobs:
           unzip -t ayik_shop_v0.3.0_overlay.zip
           unzip -oq ayik_shop_v0.3.0_overlay.zip -d build-source/ayik_shop_app
 
+      - name: Apply Ayik Shop 0.4.0 POS, catalogue and account overlay
+        run: |
+          test -f ayik_shop_v0.4.0_overlay.zip
+          unzip -t ayik_shop_v0.4.0_overlay.zip
+          unzip -oq ayik_shop_v0.4.0_overlay.zip -d build-source/ayik_shop_app
+
       - name: Patch source compatibility
         run: python3 scripts/prepare_ci_source.py
 
@@ -113,6 +120,10 @@ jobs:
         working-directory: build-source/ayik_shop_app
         run: python3 scripts/validate_schema.py
 
+      - name: Validate Supabase cloud role and RLS contracts
+        working-directory: build-source/ayik_shop_app
+        run: python3 scripts/validate_cloud_sql.py
+
       - name: Build release APK
         working-directory: build-source/ayik_shop_app
         run: flutter build apk --release
@@ -120,7 +131,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ayik-shop-android-v0.3.0-apk
+          name: ayik-shop-android-v0.4.0-apk
           path: build-source/ayik_shop_app/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
