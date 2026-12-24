@@ -79,6 +79,9 @@ if "curly_braces_in_flow_control_structures:" not in analysis_text:
 # Barcode catalogue scan receives a BuildContext parameter. State.mounted does
 # not guard that parameter; use context.mounted after every async navigation,
 # lookup, and dialog boundary before reading inherited widgets from it.
+products_screen = ROOT / "lib/features/products/products_screen.dart"
+products_text = products_screen.read_text(encoding="utf-8")
+
 scanner_anchor = """    final code = await Navigator.of(context).push<String>(
       MaterialPageRoute(builder: (_) => const BarcodeScanScreen(title: 'Scan katalog barang')),
     );
@@ -123,7 +126,6 @@ products_screen.write_text(products_text, encoding="utf-8")
 # Product add dialog crosses an await while capturing both the page State
 # context and the dialog builder context. Guard each context independently
 # before any post-await work, and never update a dismissed dialog.
-products_screen = ROOT / "lib/features/products/products_screen.dart"
 products_text = products_screen.read_text(encoding="utf-8")
 
 save_anchor = """                    ownerUserId: ref.read(sessionProvider)!.userId,
