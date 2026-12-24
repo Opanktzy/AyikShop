@@ -75,6 +75,51 @@ if "curly_braces_in_flow_control_structures:" not in analysis_text:
 
 
 
+
+# Barcode catalogue scan receives a BuildContext parameter. State.mounted does
+# not guard that parameter; use context.mounted after every async navigation,
+# lookup, and dialog boundary before reading inherited widgets from it.
+scanner_anchor = """    final code = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const BarcodeScanScreen(title: 'Scan katalog barang')),
+    );
+    if (!mounted || code == null || code.isEmpty) return;"""
+scanner_replacement = """    final code = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const BarcodeScanScreen(title: 'Scan katalog barang')),
+    );
+    if (!context.mounted || code == null || code.isEmpty) return;"""
+if scanner_anchor not in products_text:
+    raise SystemExit("Barcode scan navigation context anchor missing")
+products_text = products_text.replace(scanner_anchor, scanner_replacement, 1)
+
+lookup_anchor = """      final product = await ref.read(productServiceProvider).findByBarcode(code);
+      if (!mounted) return;"""
+lookup_replacement = """      final product = await ref.read(productServiceProvider).findByBarcode(code);
+      if (!context.mounted) return;"""
+if lookup_anchor not in products_text:
+    raise SystemExit("Barcode lookup context anchor missing")
+products_text = products_text.replace(lookup_anchor, lookup_replacement, 1)
+
+dialog_anchor = """          );
+          if (add == true && mounted) await _showAddProductDialog(initialBarcode: code);"""
+dialog_replacement = """          );
+          if (!context.mounted) return;
+          if (add == true && mounted) await _showAddProductDialog(initialBarcode: code);"""
+if dialog_anchor not in products_text:
+    raise SystemExit("Unknown barcode dialog context anchor missing")
+products_text = products_text.replace(dialog_anchor, dialog_replacement, 1)
+
+catch_scan_anchor = """    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Pencarian barcode gagal: $error')));
+    }"""
+catch_scan_replacement = """    } catch (error) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Pencarian barcode gagal: $error')));
+    }"""
+if catch_scan_anchor not in products_text:
+    raise SystemExit("Barcode catch context anchor missing")
+products_text = products_text.replace(catch_scan_anchor, catch_scan_replacement, 1)
+
+products_screen.write_text(products_text, encoding="utf-8")
+
 # Product add dialog crosses an await while capturing both the page State
 # context and the dialog builder context. Guard each context independently
 # before any post-await work, and never update a dismissed dialog.
