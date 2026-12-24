@@ -73,4 +73,37 @@ if "curly_braces_in_flow_control_structures:" not in analysis_text:
         analysis_text += "\nlinter:\n  rules:\n    curly_braces_in_flow_control_structures: false\n"
     analysis_options.write_text(analysis_text, encoding="utf-8")
 
+
+# Product creation dialog: use the dialog route's BuildContext after awaits and
+# stop using the dialog state once its route has been dismissed.
+products_screen = ROOT / "lib/features/products/products_screen.dart"
+products_text = products_screen.read_text(encoding="utf-8")
+products_text = products_text.replace(
+    """                  ref.invalidate(productsProvider);
+                  ref.invalidate(dashboardSnapshotProvider);
+                  final cloud = ref.read(cloudServiceProvider);
+                  if (cloud != null) unawaited(cloud.syncLocalSnapshot(ref.read(appDatabaseProvider)).then((_) {}));
+                  if (dialogContext.mounted) Navigator.pop(dialogContext);
+                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Produk berhasil disimpan.')));
+                } catch (error) {
+                  setDialogState(() => saving = false);
+                  if (dialogContext.mounted) ScaffoldMessenger.of(dialogContext).showSnackBar(SnackBar(content: Text(_friendlyError(error))));
+                }""",
+    """                  if (!dialogContext.mounted) return;
+                  if (!mounted) return;
+                  ref.invalidate(productsProvider);
+                  ref.invalidate(dashboardSnapshotProvider);
+                  final cloud = ref.read(cloudServiceProvider);
+                  if (cloud != null) unawaited(cloud.syncLocalSnapshot(ref.read(appDatabaseProvider)));
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Produk berhasil disimpan.')));
+                  Navigator.pop(dialogContext);
+                } catch (error) {
+                  if (!dialogContext.mounted) return;
+                  setDialogState(() => saving = false);
+                  ScaffoldMessenger.of(dialogContext).showSnackBar(SnackBar(content: Text(_friendlyError(error))));
+                }""",
+    1,
+)
+products_screen.write_text(products_text, encoding="utf-8")
+
 print("CI source compatibility patches applied.")
