@@ -91,7 +91,7 @@ jobs:
           manifest = Path("build-source/ayik_shop_app/android/app/src/main/AndroidManifest.xml")
           source = manifest.read_text(encoding="utf-8")
           if 'android:scheme="id.ayikshop"' not in source:
-              pattern = r'(<activity\\b[^>]*android:name="\\.MainActivity"[^>]*>)([\\s\\S]*?)(</activity>)'
+              pattern = r'(<activity\b[^>]*android:name="\.MainActivity"[^>]*>)([\s\S]*?)(</activity>)'
               match = re.search(pattern, source)
               if not match:
                   raise SystemExit("Could not find Flutter .MainActivity to configure Google OAuth callback")
@@ -155,6 +155,10 @@ jobs:
       - name: Validate Supabase cloud role and RLS contracts
         working-directory: build-source/ayik_shop_app
         run: python3 scripts/validate_cloud_sql.py
+
+      - name: Validate Supabase shift RLS and Realtime
+        working-directory: build-source/ayik_shop_app
+        run: python3 scripts/validate_cloud_sql_v050.py
 
       - name: Validate Android Google OAuth callback
         working-directory: build-source/ayik_shop_app
